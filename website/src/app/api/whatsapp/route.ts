@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getCase, resolveCaseReference, runFileInvestigation, runInvestigation } from "@/lib/engine";
+import { ensureSchema } from "@/lib/db-ensure";
 import type { ScanExit } from "@/lib/engine";
 import type { ScanResult } from "@/lib/engine/types";
 import { whatsappVerdictText } from "@/lib/engine/nox-voice";
@@ -172,6 +173,9 @@ async function buildPdfResponse(
 
 export async function POST(req: NextRequest) {
   try {
+    // session/case persistence needs its tables on a fresh remote DB
+    await ensureSchema();
+
     const contentType = req.headers.get("content-type") ?? "";
     const ip = clientIp(
       req.headers.get("x-forwarded-for"),

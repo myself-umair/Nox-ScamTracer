@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getCase } from "@/lib/engine";
+import { ensureSchema } from "@/lib/db-ensure";
 import { renderCaseFileReport } from "@/lib/engine/report-template";
 import { generateCasePdf } from "@/lib/engine/pdf-report";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -24,6 +25,7 @@ export async function GET(
   const { token } = await params;
   const format = req.nextUrl.searchParams.get("format") ?? "";
   try {
+    await ensureSchema();
     const result = await getCase(token);
     if (!result) {
       return NextResponse.json(

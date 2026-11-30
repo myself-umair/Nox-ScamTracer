@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runFileInvestigation, runInvestigation } from "@/lib/engine";
+import { ensureSchema } from "@/lib/db-ensure";
 import { clientIp, rateLimit, tooManyMessage } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -26,6 +27,10 @@ export async function POST(req: NextRequest) {
         { status: 429 },
       );
     }
+
+    // investigation persistence needs its tables — bootstrap on cold
+    // starts (idempotent, memoized, ~free after the first request)
+    await ensureSchema();
 
     const contentType = req.headers.get("content-type") ?? "";
     const declaredLength = Number(req.headers.get("content-length") ?? 0);

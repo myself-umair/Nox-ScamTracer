@@ -17,6 +17,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/db-ensure";
 import { getCase, resolveCaseReference, runInvestigation } from "@/lib/engine";
 import {
   buildDetailsAnswer, buildFullReportText,
@@ -169,6 +170,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.warn("[whatsapp] invalid X-Hub-Signature-256 — rejecting");
       return new NextResponse("invalid signature", { status: 401 });
     }
+
+    // 2b · session persistence tables on a fresh remote DB
+    await ensureSchema();
 
     // 3 · parse defensively
     let parsed: unknown;

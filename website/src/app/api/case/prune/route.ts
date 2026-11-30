@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pruneOldCases } from "@/lib/engine";
+import { ensureSchema } from "@/lib/db-ensure";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -28,6 +29,7 @@ export async function POST(req: NextRequest) {
     Math.min(3650, Number(req.nextUrl.searchParams.get("days") ?? 90) || 90),
   );
   try {
+    await ensureSchema();
     const removed = await pruneOldCases(days);
     return NextResponse.json({ ok: true, pruned: removed, olderThanDays: days });
   } catch (e) {

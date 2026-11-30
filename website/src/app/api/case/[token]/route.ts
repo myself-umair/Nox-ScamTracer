@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { deleteCase, getCase } from "@/lib/engine";
+import { ensureSchema } from "@/lib/db-ensure";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -16,6 +17,7 @@ export async function GET(
 ) {
   const { token } = await params;
   try {
+    await ensureSchema();
     const result = await getCase(token);
     if (!result) {
       return NextResponse.json(
@@ -53,6 +55,7 @@ export async function DELETE(
     );
   }
   try {
+    await ensureSchema();
     const removed = await deleteCase(token);
     if (!removed) {
       return NextResponse.json(

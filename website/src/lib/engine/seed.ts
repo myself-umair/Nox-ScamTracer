@@ -11,6 +11,7 @@
 // API reports VirusTotal as "live" only when VT_API_KEY is configured.
 
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/db-ensure";
 
 export interface FeedSeed {
   slug: string;
@@ -133,6 +134,10 @@ export function ensureIntelSeeded(): Promise<void> {
 }
 
 async function doSeed(): Promise<void> {
+  // The intel store needs its tables — on a fresh remote database the
+  // runtime schema bootstrap creates them (idempotent, memoized).
+  await ensureSchema();
+
   // Feed rows are refreshed on EVERY seed run (8 cheap idempotent
   // upserts) so existing databases pick up honest records/status
   // values — the early-exit guard below applies to the indicator

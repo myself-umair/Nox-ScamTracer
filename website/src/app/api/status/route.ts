@@ -16,6 +16,7 @@
 
 import { NextResponse } from "next/server";
 import { db, databaseInfo } from "@/lib/db";
+import { ensureSchema } from "@/lib/db-ensure";
 import { aiStatus, providerHealth, PROVIDER_LABELS } from "@/lib/ai/provider";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
@@ -48,6 +49,9 @@ export async function GET(req: Request): Promise<NextResponse> {
   let caseCount: number | null = null;
   let error: string | null = null;
   try {
+    // a fresh remote database may not have the tables yet — the runtime
+    // bootstrap creates them (idempotent, memoized per process)
+    await ensureSchema();
     caseCount = await db.scanCase.count();
     reachable = true;
   } catch (e) {
@@ -59,7 +63,7 @@ export async function GET(req: Request): Promise<NextResponse> {
     info.mode === "unconfigured"
       ? "No database is configured. Connect Turso from the Vercel Marketplace (Project → Storage → Turso), or set DATABASE_URL + DATABASE_AUTH_TOKEN in Settings → Environment Variables, then redeploy."
       : info.mode === "turso" && !reachable
-        ? `Turso database ${info.host ?? "(unknown host)"} could not be reached. Check the URL/token env vars, and make sure the schema was applied to it once (bun run db:push:remote).`
+        ? `Turso database ${info.host ?? "(unknown host)"} answered with an error. The runtime schema bootstrap retries automatically on every request; also check the URL/token env vars. If the tables were just created, refresh in a moment.`
         : info.mode === "sqlite-local"
           ? "Ephemeral local SQLite — data will NOT survive serverless deploys. Use Turso in production."
           : null;

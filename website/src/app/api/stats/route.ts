@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { ensureSchema } from "@/lib/db-ensure";
 import { ensureIntelSeeded, FEED_ORDER } from "@/lib/engine/seed";
 import type { InputType, Severity, Verdict } from "@/lib/engine/types";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -33,6 +34,8 @@ export async function GET(req: Request) {
   }
 
   try {
+    // telemetry tables on a fresh remote database — bootstrap first
+    await ensureSchema();
     await ensureIntelSeeded();
 
     const since = new Date(Date.now() - 13 * 24 * 60 * 60 * 1000);
