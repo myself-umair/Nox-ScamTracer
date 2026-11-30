@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// One investigation = one case. The same engine serves the web scanner
+// and the WhatsApp bot (channel distinguishes the origin).
+model ScanCase {
+  id                String   @id @default(cuid())
+  token             String   @unique
+  channel           String   @default("web") // 'web' | 'whatsapp'
+  inputType         String // 'url' | 'domain' | 'ip' | 'phone' | 'hash' | 'message' | 'file'
+  inputPreview      String // masked / truncated value safe for lists
+  verdict           String // 'malicious' | 'likely_scam' | 'suspicious' | 'no_known_threat' | 'inconclusive'
+  severity          String // 'critical' | 'high' | 'medium' | 'low' | 'info'
+  confidence        String // 'low' | 'medium' | 'high'
+  summary           String // plain-language verdict (non-technical reader)
+  noxLine           String // Nox's one-liner, detective-cat voice
+  recommendedAction String // safe next step, imperative
+  findingsJson      String // Evidence[] ledger (normalized, JSON)
+  indicatorsJson    String // Indicator[] extracted IoCs (JSON)
+  checksJson        String // Check[] what ran / didn't (JSON)
+  riskScore         Int      @default(0) // 0-100
+  categoriesJson    String   @default("[]") // ThreatCategory[] radar vector (JSON)
+  databasesJson     String   @default("[]") // DatabaseCheck[] multi-DB grid (JSON)
+  aiJson            String? // AiAnalysis (AI context read) JSON when the AI gate produced one
+  fileJson          String? // FileReport JSON when inputType === 'file'
+  engineVersion     String   @default("scamtracer-2.1")
+  durationMs        Int      @default(0)
+  createdAt         DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// One subscribed intelligence source (PhishTank, URLhaus, …). The UI
+// renders these as the "multiple databases" grid with honest statuses:
+//   status   — "mirror" (seeded local dataset) | "live" (real API, e.g.
+//              VirusTotal when VT_API_KEY is configured)
+//   records  — the TRUE number of rows in the local mirror (never the
+//              size of the upstream public corpus)
+//   seededAt — when the local mirror was last seeded. It is NOT a live
+//              sync timestamp: nothing syncs at runtime.
+model ThreatFeed {
+  id       String   @id @default(cuid())
+  slug     String   @unique
+  name     String
+  kind     String // url | domain | phone | file_hash | network | message
+  status   String   @default("mirror")
+  records  Int      @default(0) // actual local mirror row count
+  seededAt DateTime @default(now())
+}
+
+// A single blocklisted indicator inside a feed (normalized lowercase).
+model IntelIndicator {
+  id       String @id @default(cuid())
+  feedSlug String
+  type     String // url | domain | phone | hash
+  value    String // normalized lowercase
+  category String // phishing | malware | lottery | impersonation | bank_fraud | tech_support | test
+  severity String // critical | high | medium
+  notes    String @default("")
+
+  @@index([type, value])
+  @@index([feedSlug])
+}
+
+// Per-sender WhatsApp conversational session. The in-memory case
+// context cannot survive serverless instance resets (Vercel spins new
+// lambdas freely), which broke follow-ups ("MORE", "REPORT", "PDF")
+// in production. This durable mirror lets follow-ups resolve across
+// instances while applying the same rules: explicit reset and the
+// 5-minute inactivity window never resurrect an old case.
+model CaseSession {
+  senderId   String   @id // WhatsApp wa_id or simulator sender id
+  token      String? // latest case token for follow-up resolution
+  lang       String   @default("en") // conversation language preference
+  reset      Boolean  @default(false) // true after "clear" / inactivity expiry
+  lastActive DateTime @default(now())
+  createdAt  DateTime @default(now())
+}
