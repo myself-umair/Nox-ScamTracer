@@ -67,7 +67,18 @@ interface StatusResponse {
     caseCount: number | null;
     error: string | null;
   };
-  ai: { provider: string; model: string; configured: boolean; via: string; hint: string | null };
+  ai: {
+    provider: string;
+    configured: boolean;
+    active: string | null;
+    providers: {
+      id: string;
+      label: string;
+      configured: boolean;
+      state: string; // ok | degraded | unreachable | unconfigured
+      reason: string | null;
+    }[];
+  };
   virustotal: { configured: boolean; mode: string };
   whatsappCloud: { configured: boolean; mode: string };
   runtime: { node: string; env: string | null; region: string | null };
@@ -292,21 +303,52 @@ export function WarRoom() {
         {
           icon: ActivityIcon,
           label: "AI PROVIDER",
-          value:
-            status.ai.provider === "none"
-              ? "disabled"
-              : `${status.ai.provider} · ${status.ai.via}`,
-          state:
-            status.ai.provider === "none"
-              ? ("warn" as const)
-              : status.ai.configured && status.ai.via !== "sdk"
+          value: (() => {
+            const provs = status.ai.providers;
+            const configured = provs.filter((p) => p.configured);
+            if (!configured.length) return "ai off";
+            if (status.ai.active) {
+              const serving = provs.find((p) => p.id === status.ai.active);
+              return serving ? serving.label : "failover";
+            }
+            return `auto · ${configured.length} provider${configured.length > 1 ? "s" : ""}`;
+          })(),
+          state: (() => {
+            const provs = status.ai.providers;
+            const configured = provs.filter((p) => p.configured);
+            if (!configured.length) return "warn" as const;
+            const serving = provs.find((p) => p.id === status.ai.active);
+            if (serving) {
+              return serving.state === "ok"
                 ? ("ok" as const)
-                : ("warn" as const),
-          note:
-            status.ai.hint ??
-            (status.ai.configured
-              ? `model ${status.ai.model}`
-              : "no key — deterministic fallbacks answer"),
+                : serving.state === "unreachable"
+                  ? ("down" as const)
+                  : ("warn" as const);
+            }
+            // configured but no successful AI turn yet — honest standby
+            return "warn" as const;
+          })(),
+          note: (() => {
+            const provs = status.ai.providers;
+            const configured = provs.filter((p) => p.configured);
+            if (!configured.length) {
+              return "no provider key — deterministic fallbacks answer";
+            }
+            const trouble = provs.filter(
+              (p) => p.configured && (p.state === "degraded" || p.state === "unreachable"),
+            );
+            if (trouble.length) {
+              return trouble
+                .map((p) => `${p.label} ${p.state}${p.reason ? ` — ${p.reason}` : ""}`)
+                .join(" · ");
+            }
+            if (!status.ai.active) {
+              return `standby — health updates with real traffic · chain: ${configured
+                .map((p) => p.label)
+                .join(" → ")}`;
+            }
+            return `serving · chain: ${configured.map((p) => p.label).join(" → ")}`;
+          })(),
         },
         {
           icon: GlobeIcon,

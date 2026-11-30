@@ -25,6 +25,13 @@ import type { ScanResult } from "@/lib/engine/types";
 import { VERDICT_LABEL } from "@/lib/engine/types";
 import { caseRef } from "@/lib/case-ref";
 import { EICAR_TEST_STRING } from "@/lib/eicar";
+import {
+  getPreferredProvider,
+  setPreferredProvider,
+  onProviderPrefChange,
+  PREF_LABELS,
+  type PrefProvider,
+} from "@/lib/ai/provider-pref";
 import { VERDICT_STYLE } from "./kit";
 
 // F10 · client-side file guard, kept in sync with the engine's limit
@@ -165,6 +172,9 @@ export function WhatsAppDemo() {
   const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [clock, setClock] = useState("");
+  // AI provider selection — provider names only, never model ids. The
+  // backend still fails over automatically on real request outcomes.
+  const [provider, setProvider] = useState<PrefProvider>("auto");
   const chatRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -182,6 +192,11 @@ export function WhatsAppDemo() {
     } catch {
       senderRef.current = "demo-anon";
     }
+  }, []);
+
+  useEffect(() => {
+    setProvider(getPreferredProvider());
+    return onProviderPrefChange(setProvider);
   }, []);
 
   useEffect(() => {
@@ -247,12 +262,13 @@ export function WhatsAppDemo() {
           fd.append("file", file);
           if (text) fd.append("message", text);
           fd.append("sender", senderRef.current || "demo-anon");
+          fd.append("provider", provider);
           res = await fetch("/api/whatsapp", { method: "POST", body: fd, signal: ctrl.signal });
         } else {
           res = await fetch("/api/whatsapp", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ message: text, sender: senderRef.current || "demo-anon" }),
+            body: JSON.stringify({ message: text, sender: senderRef.current || "demo-anon", provider }),
             signal: ctrl.signal,
           });
         }
@@ -471,12 +487,37 @@ export function WhatsAppDemo() {
                     <p className="truncate text-[16px] font-semibold text-nox-100">Nox</p>
                     <p className="flex items-center gap-1.5 text-[12.5px] text-verdict-clean">
                       <span className="live-dot ok size-1.5 rounded-full bg-verdict-clean text-verdict-clean" aria-hidden />
-                      online · ScamTracer engine
+                      online · {provider === "auto" ? "auto failover" : `${PREF_LABELS[provider]} selected`}
                     </p>
                   </div>
                   <VideoIcon className="size-5.5 text-nox-300" aria-hidden />
                   <PhoneIcon className="size-5 text-nox-300" aria-hidden />
                   <MoreVerticalIcon className="size-5 text-nox-300" aria-hidden />
+                </div>
+
+                {/* AI provider selector — provider names only, never model
+                    ids. "Auto" runs the full failover chain (Gemini → Groq
+                    → GLM); a picked provider is tried first. */}
+                <div className="relative z-20 flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.05] bg-[#111b21]/60 px-4 py-1.5">
+                  <label
+                    htmlFor="nox-ai-provider"
+                    className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-nox-400"
+                  >
+                    AI provider
+                  </label>
+                  <select
+                    id="nox-ai-provider"
+                    value={provider}
+                    onChange={(e) => setPreferredProvider(e.target.value as PrefProvider)}
+                    className="cursor-pointer rounded-md border border-white/10 bg-[#1d2733] px-2 py-1 text-[12px] font-medium text-nox-200 focus:outline-none focus:ring-1 focus:ring-cobalt-500/50"
+                  >
+                    {(Object.keys(PREF_LABELS) as PrefProvider[]).map((p) => (
+                      <option key={p} value={p}>
+                        {PREF_LABELS[p]}
+                        {p === "auto" ? " (failover)" : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 {/* chat area */}

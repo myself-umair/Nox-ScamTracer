@@ -274,10 +274,11 @@ Everything is environment-driven — **no keys are required to run**, only to un
 | Variable | Purpose |
 | --- | --- |
 | `DATABASE_URL` | SQLite file (auto-created + seeded by `db:push`) |
-| `AI_PROVIDER` | `glm` (default) · `gemini` · `none` |
-| `AI_MODEL` | override model id (`glm-4.6` / `gemini-2.0-flash` defaults) |
+| `AI_PROVIDER` | `auto` (default — failover chain) · `gemini` · `groq` · `glm` · `none` |
+| `AI_MODEL` / `GEMINI_MODEL` / `GROQ_MODEL` / `GLM_MODEL` | optional first-candidate model override per provider |
 | `GLM_API_KEY` / `GLM_API_BASE` | direct GLM REST calls for Vercel/self-hosted deploys |
-| `GEMINI_API_KEY` | Google AI Studio key |
+| `GEMINI_API_KEY` | Google AI Studio key — default lead provider |
+| `GROQ_API_KEY` / `GROQ_API_BASE` | Groq key — second in the failover chain |
 | `VT_API_KEY` | real VirusTotal engine (free tier) — without it, a cached mirror answers honestly |
 | `WHATSAPP_*` | only for the optional Meta Cloud API webhook (future — not required) |
 

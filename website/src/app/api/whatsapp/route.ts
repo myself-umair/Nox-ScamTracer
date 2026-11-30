@@ -181,6 +181,7 @@ export async function POST(req: NextRequest) {
     let message = "";
     let file: File | null = null;
     let sender = "";
+    let providerPref = "";
 
     if (contentType.includes("multipart/form-data")) {
       const declaredLength = Number(req.headers.get("content-length") ?? 0);
@@ -198,12 +199,15 @@ export async function POST(req: NextRequest) {
       if (typeof m === "string") message = m;
       const s = form.get("sender");
       if (typeof s === "string") sender = s;
+      const p = form.get("provider");
+      if (typeof p === "string") providerPref = p;
     } else {
       const raw = await req.text();
       const body = lenientParse(raw);
       if (typeof body.message === "string") message = body.message;
       else if (typeof body.input === "string") message = body.input;
       if (typeof body.sender === "string") sender = body.sender;
+      if (typeof body.provider === "string") providerPref = body.provider;
     }
 
     // stable sender identity (F01/F05): the WhatsApp bot now sends the
@@ -304,7 +308,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, lang, reply: COPY[lang].rateLimited });
     }
     const hasCase = Boolean(lastCaseTokenFor(sender));
-    const route = await routeSurfaceMessage(text, { hasCase });
+    const route = await routeSurfaceMessage(text, {
+      hasCase,
+      // UI provider selection — validated inside the router; invalid
+      // values silently fall back to the automatic failover chain
+      preferredProvider: providerPref,
+    });
 
     if (route.intent !== "scan") {
       switch (route.intent) {

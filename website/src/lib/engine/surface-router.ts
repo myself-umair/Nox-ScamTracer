@@ -46,7 +46,9 @@
 // language are discarded in favor of the deterministic copy packs.
 
 import { createHash } from "node:crypto";
-import { chat, extractJson, untrusted, aiStatus } from "@/lib/ai/provider";
+import {
+  chat, extractJson, untrusted, aiStatus, isProviderKind,
+} from "@/lib/ai/provider";
 import { analyzeMessageText } from "./heuristics";
 import {
   COPY, LANG_NAME, detectConversationalLanguage, enforceBrands,
@@ -76,6 +78,9 @@ export interface SurfaceRoute {
 export interface RouteOptions {
   /** The sender already has a case in this conversation (enables follow-ups). */
   hasCase?: boolean;
+  /** UI provider selection ("gemini" | "groq" | "glm") — reorders the
+   * failover chain for this turn; invalid values fall back to auto. */
+  preferredProvider?: string;
 }
 
 // ── deterministic identity (product facts, not generations) ─────────
@@ -476,6 +481,9 @@ export async function routeSurfaceMessage(
         .digest("hex")
         .slice(0, 32)}`,
       maxTokens: 500,
+      preferredProvider: isProviderKind(opts?.preferredProvider)
+        ? opts.preferredProvider
+        : undefined,
     });
     const routed = parseModelJson(raw);
     if (routed) {

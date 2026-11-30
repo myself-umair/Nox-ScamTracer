@@ -5,8 +5,10 @@
 //   · database  — is it the local SQLite file (ephemeral on Vercel) or
 //                 a persistent remote libSQL/Turso database, and can it
 //                 be reached right now?
-//   · ai        — which provider is configured (glm / gemini / none),
-//                 which model, and whether it has the key it needs
+//   · ai        — provider failover chain (gemini → groq → glm) with
+//                 REAL, request-derived health per provider (green /
+//                 amber / red) and which one is currently serving.
+//                 Model ids are never exposed — provider names only.
 //   · virustotal— live API with VT_API_KEY, or the cached intel mirror
 //   · whatsapp  — Cloud API credentials present (real bot) or dev mode
 //
@@ -14,7 +16,7 @@
 
 import { NextResponse } from "next/server";
 import { db, databaseInfo } from "@/lib/db";
-import { aiStatus } from "@/lib/ai/provider";
+import { aiStatus, providerHealth, PROVIDER_LABELS } from "@/lib/ai/provider";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -62,15 +64,11 @@ export async function GET(req: Request): Promise<NextResponse> {
           ? "Ephemeral local SQLite — data will NOT survive serverless deploys. Use Turso in production."
           : null;
 
-  // ── AI provider (the same check the engine itself uses) ──────────
+  // ── AI providers — real health from the failover registry ────────
+  // The registry is updated by every actual request outcome, so "connected"
+  // here means "the last real call succeeded" — not just "a key exists".
   const ai = aiStatus();
-  // honest hint: the GLM "sdk" path relies on z-ai-web-dev-sdk, which is
-  // only wired in Z.ai-managed runtimes — on Vercel/self-hosted it needs
-  // GLM_API_KEY or AI_PROVIDER=gemini instead.
-  const aiHint =
-    ai.provider === "glm" && ai.via === "sdk" && process.env.VERCEL
-      ? "GLM sdk path is unavailable on Vercel — set AI_PROVIDER=gemini with GEMINI_API_KEY, or GLM_API_KEY for direct REST."
-      : null;
+  const health = providerHealth();
 
   // ── VirusTotal + WhatsApp Cloud API gates ────────────────────────
   const vtConfigured = Boolean(process.env.VT_API_KEY?.trim());
@@ -94,11 +92,17 @@ export async function GET(req: Request): Promise<NextResponse> {
         hint: dbHint,
       },
       ai: {
-        provider: ai.provider,
-        model: ai.model,
+        provider: ai.provider, // "auto" | "gemini" | "groq" | "glm" | "none"
         configured: ai.configured,
-        via: ai.via, // "sdk" | "rest" | "none"
-        hint: aiHint,
+        active: ai.active, // provider serving right now (id only)
+        // provider names only — model ids are never exposed to the UI
+        providers: (["gemini", "groq", "glm"] as const).map((k) => ({
+          id: k,
+          label: PROVIDER_LABELS[k],
+          configured: health[k].configured,
+          state: health[k].state, // ok | degraded | unreachable | unconfigured
+          reason: health[k].reason,
+        })),
       },
       virustotal: {
         configured: vtConfigured,
