@@ -81,26 +81,6 @@ The website includes two ways to experience the investigation engine:
 - **Investigation console:** submit a message, link or supported file and inspect the technical result.
 - **WhatsApp simulator:** try a chat-style Nox experience directly in your browser, without linking a WhatsApp account.
 
-### 2. Nox on your Whatsapp
-
-
-<div align="center">
-
-## 💬 CHAT WITH THE REAL NOX ON WHATSAPP
-
-<a href="https://wa.me/923255785170">
-  <img
-    src="https://img.shields.io/badge/CLICK%20HERE%20TO%20CHAT%20WITH%20NOX-25D366?style=for-the-badge&logo=whatsapp&logoColor=white"
-    alt="Chat with Nox on WhatsApp"
-  />
-</a>
-
-# <a href="https://wa.me/923255785170">+92 325 5785170</a>
-
-### 👆 TAP THE NUMBER ABOVE TO OPEN WHATSAPP
-
-**Your digital safety detective is one message away!**
-
 </div>
 
 ---
