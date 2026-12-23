@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://scamtracer-nox.vercel.app"><strong>🌐 Live Website</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://wa.me/923255785170"><strong>💬 Chat with Nox</strong></a>
+  <a href="https://wa.me"><strong>💬 Chat with Nox</strong></a>
   &nbsp;·&nbsp;
   <a href="documentation/README.md"><strong>📚 Documentation</strong></a>
   &nbsp;·&nbsp;
@@ -87,12 +87,10 @@ The website includes two ways to experience the investigation engine:
 
 ### 🚀 HOW TO START CHATTING WITH NOX
 
-1. **Tap the number** `+92 325 5785170` above.
-2. WhatsApp will open. Press **Continue to Chat**.
-3. Send Nox a simple **Hi!**
-4. Forward or paste a suspicious message, link, phone number or supported file.
-5. Ask Nox **"Is this a scam?"** or simply send the suspicious content.
-6. Read the verdict, risk score, evidence and recommended actions.
+1. Send Nox a simple **Hi!**
+2. Forward or paste a suspicious message, link, phone number or supported file.
+3. Ask Nox **"Is this a scam?"** or simply send the suspicious content.
+4. Read the verdict, risk score, evidence and recommended actions.
 
 **Try these messages:**
 
